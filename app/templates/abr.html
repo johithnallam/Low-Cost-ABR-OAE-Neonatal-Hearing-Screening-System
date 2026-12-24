@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}ABR Monitoring{% endblock %}
+{% block breadcrumb %}ABR Monitoring{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">ABR Monitoring Module</h1>
+    <p class="ns-page-subtitle">Auditory Brainstem Response live acquisition, ring-buffered Chart.js scope, and manual Wave I/III/V annotation.</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <span class="ns-badge ns-badge-muted" id="abrCalBadge">NOT CALIBRATED</span>
+    <span class="ns-badge ns-badge-disconnected" id="abrHwBadge"><span class="ns-dot"></span>DISCONNECTED</span>
+    <span class="ns-badge ns-badge-idle" id="abrAcqBadge">IDLE</span>
+    <span class="ns-badge ns-badge-simulated d-none" id="abrSimBadge"><i data-lucide="flask-conical" style="width:12px;height:12px"></i>SIMULATED DATA</span>
+  </div>
+</div>
+
+<!-- Test Configuration Panel -->
+<div class="ns-card ns-card-accent-blue mb-3">
+  <div class="ns-card-header">
+    <h3 class="ns-card-title"><i data-lucide="sliders-horizontal"></i>ABR Test Configuration</h3>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if current_user.role in ('admin', 'researcher') %}
+      <button type="button" class="btn-ns-primary btn-ns-sm" id="abrCreateSessionBtn"><i data-lucide="plus" style="width:14px;height:14px"></i>New / Bind Session</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="abrStartBtn"><i data-lucide="play" style="width:14px;height:14px"></i>Start</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="abrStopBtn"><i data-lucide="square" style="width:14px;height:14px"></i>Stop</button>
+      <button type="button" class="btn-ns-cyan btn-ns-sm" id="abrSaveWfBtn"><i data-lucide="save" style="width:14px;height:14px"></i>Save Waveform</button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="ns-card-body">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="ns-form-label">Patient</label>
+        <select class="form-select" id="abrPatientSelect"><option value="">Select patient...</option></select>
+      </div>
+      <div class="col-md-3">
+        <label class="ns-form-label">ABR Session</label>
+        <select class="form-select font-mono" id="abrSessionSelect"><option value="">Select or create session...</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Ear</label>
+        <select class="form-select" id="abrEar"><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Stimulus Type</label>
+        <select class="form-select" id="abrStimType">
+          <option value="CLICK">Click</option>
+          <option value="TONE_BURST">Tone Burst</option>
+          <option value="CHIRP">Chirp</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Intensity &amp; Unit</label>
+        <div class="input-group">
+          <input type="number" class="form-control" id="abrIntensity" placeholder="35" step="1">
+          <select class="form-select" id="abrUnit" style="max-width:86px"><option>dB nHL</option><option>dB SPL</option></select>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Rep. Rate (Hz)</label>
+        <input type="number" class="form-control font-mono" id="abrRepRate" placeholder="21.1" step="0.1">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Sample Rate (Hz)</label>
+        <input type="number" class="form-control font-mono" id="abrSampleRate" value="1000">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Responses</label>
+        <input type="number" class="form-control font-mono" id="abrRespCount" value="0">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Avg Count</label>
+        <input type="number" class="form-control font-mono" id="abrAvgCount" value="1000">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Duration (s)</label>
+        <input type="number" class="form-control font-mono" id="abrDuration" value="60">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Time Window (ms)</label>
+        <select class="form-select font-mono" id="abrTimeWindow">
+          <option value="10">10 ms</option>
+          <option value="20" selected>20 ms</option>
+          <option value="50">50 ms</option>
+          <option value="100">100 ms</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live Waveform Scope -->
+<div class="ns-card mb-3">
+  <div class="ns-card-header flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <h3 class="ns-card-title"><i data-lucide="activity"></i>Live ABR Waveform <span class="badge bg-light text-secondary border font-mono" id="abrProcState">RAW &middot; µV</span></h3>
+      <div class="ns-mode-tabs" id="abrModeTabs" role="tablist">
+        <button type="button" class="ns-mode-tab active" data-mode="RAW">Raw</button>
+        <button type="button" class="ns-mode-tab" data-mode="FILTERED">Filtered</button>
+        <button type="button" class="ns-mode-tab" data-mode="AVERAGED">Averaged</button>
+        <button type="button" class="ns-mode-tab" data-mode="BASELINE_CORRECTED">Baseline-Corrected</button>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="abrPauseBtn"><i data-lucide="pause" style="width:14px;height:14px"></i>Pause</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="abrResetZoomBtn"><i data-lucide="rotate-ccw" style="width:14px;height:14px"></i>Reset Zoom</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="abrPlaybackBtn"><i data-lucide="play-circle" style="width:14px;height:14px"></i>Playback Saved</button>
+    </div>
+  </div>
+  <div class="ns-card-body">
+    <div class="ns-scope-box">
+      <div class="ns-scope-tag d-none" id="abrScopeSimTag"><span class="ns-badge ns-badge-simulated">SIMULATED DATA</span></div>
+      <div class="ns-scope-overlay" id="abrNoDataOverlay">
+        <i data-lucide="unplug" style="width:36px;height:36px;color:#67E8F9"></i>
+        <h6>WAITING FOR HARDWARE DATA</h6>
+        <p class="small mb-3" style="max-width:420px;color:#94A3B8">
+          Connect your STM32 NUCLEO-F446RE via USB serial on the Hardware Connection page to stream live ABR sample blocks. Simulated data is disabled by default.
+        </p>
+        <a href="{{ url_for('dashboard.hardware_page') }}" class="btn-ns-cyan btn-ns-sm">Open Hardware Connection</a>
+      </div>
+      <div class="ns-chart-container tall"><canvas id="abrLiveChart"></canvas></div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-2 small text-muted flex-wrap gap-2">
+      <span>Controls: Scroll to zoom &middot; Drag to pan &middot; Ring buffer cap: 2,000 samples</span>
+      <span class="font-mono" id="abrPacketMeta">Samples in buffer: 0 &middot; Source: NONE</span>
+    </div>
+  </div>
+</div>
+
+<!-- Signal Analysis + Manual Wave I/III/V Annotations -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="gauge"></i>Signal Analysis Metrics</h3></div>
+      <div class="ns-card-body">
+        <div class="row g-2">
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Noise Level</div><div class="ns-readout-value" id="abrMetricNoise">&mdash;</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">SNR (dB)</div><div class="ns-readout-value" id="abrMetricSnr">&mdash;</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Response Count</div><div class="ns-readout-value" id="abrMetricCount">0</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Avg Progress</div><div class="ns-readout-value" id="abrMetricAvg">0%</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Signal Quality</div><div class="ns-readout-value" id="abrMetricQual">NO_DATA</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Sample Rate</div><div class="ns-readout-value" id="abrMetricSr">&mdash;</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Stimulus Count</div><div class="ns-readout-value" id="abrMetricStim">0</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Artifact Rejected</div><div class="ns-readout-value text-warning" id="abrMetricArtifact">0</div></div></div>
+          <div class="col-6 col-md-4"><div class="ns-readout"><div class="ns-readout-label">Averaged Sweeps</div><div class="ns-readout-value" id="abrMetricSweeps">0</div></div></div>
+        </div>
+        <div class="ns-proto-note mt-3">
+          Engineering metrics only (MAD high-frequency noise estimator &amp; RMS SNR). Not clinically validated diagnostic thresholds.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="map-pin"></i>Manual Wave I / III / V Annotation</h3>
+        <span class="badge bg-light text-secondary border">Manual Only</span>
+      </div>
+      <div class="ns-card-body">
+        <form class="row g-2 mb-3" id="abrAnnotationForm">
+          <div class="col-3">
+            <select class="form-select form-select-sm" id="annWave">
+              <option value="I">Wave I</option>
+              <option value="III">Wave III</option>
+              <option value="V" selected>Wave V</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <input type="number" step="0.01" class="form-control form-control-sm font-mono" id="annLatency" placeholder="Latency ms" required>
+          </div>
+          <div class="col-3">
+            <input type="number" step="0.01" class="form-control form-control-sm font-mono" id="annAmp" placeholder="Amp µV" required>
+          </div>
+          <div class="col-3">
+            <button type="submit" class="btn-ns-primary btn-ns-sm w-100 justify-content-center">Mark Peak</button>
+          </div>
+        </form>
+        <div class="table-responsive">
+          <table class="ns-table">
+            <thead><tr><th>Wave</th><th>Latency (ms)</th><th>Amp (µV)</th><th>Reviewer</th><th></th></tr></thead>
+            <tbody id="abrAnnotationsBody"><tr><td colspan="5" class="text-center text-muted py-3 small">Select a session to view/add manual wave annotations.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="ns-proto-note mt-2">
+          Automatic physiological Wave I/III/V detection is intentionally disabled until validated against calibrated clinical datasets.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Saved Waveform Playback Modal -->
+<div class="modal fade" id="abrPlaybackModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title fw-bold mb-0">Load Saved ABR Waveform</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="abrSavedList">Loading saved waveforms&hellip;</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/abr.js') }}"></script>
+{% endblock %}

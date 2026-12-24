@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Overview Dashboard{% endblock %}
+{% block breadcrumb %}Overview Dashboard{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Overview Dashboard</h1>
+    <p class="ns-page-subtitle">Real-time operational metrics, STM32 NUCLEO-F446RE status, and screening activity from SQLite.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('dashboard.patient_register_page') }}" class="btn-ns-outline"><i data-lucide="user-plus" style="width:15px;height:15px"></i>Register Patient</a>
+    <a href="{{ url_for('dashboard.abr_page') }}" class="btn-ns-primary"><i data-lucide="activity" style="width:15px;height:15px"></i>Open ABR Monitor</a>
+    <a href="{{ url_for('dashboard.oae_page') }}" class="btn-ns-cyan"><i data-lucide="audio-waveform" style="width:15px;height:15px"></i>Open OAE Monitor</a>
+  </div>
+</div>
+
+<!-- 6 SQLite-backed KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">Patients</span>
+        <span class="ns-kpi-icon navy"><i data-lucide="users" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiPatients">&mdash;</div>
+      <div class="ns-kpi-foot">Active records</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">ABR Sessions</span>
+        <span class="ns-kpi-icon blue"><i data-lucide="activity" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiAbr">&mdash;</div>
+      <div class="ns-kpi-foot">Total recorded</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">OAE Sessions</span>
+        <span class="ns-kpi-icon cyan"><i data-lucide="audio-waveform" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiOae">&mdash;</div>
+      <div class="ns-kpi-foot">Total recorded</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">Completed</span>
+        <span class="ns-kpi-icon green"><i data-lucide="check-circle-2" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiCompleted">&mdash;</div>
+      <div class="ns-kpi-foot">Finished runs</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">Pending</span>
+        <span class="ns-kpi-icon amber"><i data-lucide="clock" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiPending">&mdash;</div>
+      <div class="ns-kpi-foot">Active / Created</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="ns-kpi-card">
+      <div class="ns-kpi-top">
+        <span class="ns-kpi-label">Waveforms</span>
+        <span class="ns-kpi-icon blue"><i data-lucide="file-audio" style="width:17px;height:17px"></i></span>
+      </div>
+      <div class="ns-kpi-value" id="kpiWaveforms">&mdash;</div>
+      <div class="ns-kpi-foot">Stored CSV files</div>
+    </div>
+  </div>
+</div>
+
+<!-- Monitoring Status Cards Row -->
+<div class="row g-3 mb-4">
+  <!-- Hardware Monitoring Card -->
+  <div class="col-lg-4">
+    <div class="ns-card ns-card-accent-navy h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="cpu"></i>STM32 Hardware Link</h3>
+        <span class="ns-badge ns-badge-disconnected" id="dashHwStatus"><span class="ns-dot"></span>DISCONNECTED</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">COM Port</div><div class="ns-readout-value" id="dashHwPort">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Baud Rate</div><div class="ns-readout-value" id="dashHwBaud">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Packets</div><div class="ns-readout-value" id="dashHwPackets">0</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Comm Errors</div><div class="ns-readout-value text-danger" id="dashHwErrors">0</div></div></div>
+        </div>
+        <div class="small text-muted mb-3 font-mono text-truncate" id="dashHwLast">Last packet: None received</div>
+        <a href="{{ url_for('dashboard.hardware_page') }}" class="btn-ns-outline btn-ns-sm w-100 justify-content-center">Configure Hardware Connection</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABR Monitoring Card -->
+  <div class="col-lg-4">
+    <div class="ns-card ns-card-accent-blue h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="activity"></i>ABR Monitor Status</h3>
+        <span class="ns-badge ns-badge-muted" id="dashAbrStatus">NO SESSION</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Patient</div><div class="ns-readout-value" id="dashAbrPatient">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Selected Ear</div><div class="ns-readout-value" id="dashAbrEar">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Responses</div><div class="ns-readout-value" id="dashAbrProgress">0</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Signal Quality</div><div class="ns-readout-value" id="dashAbrQuality">NO_DATA</div></div></div>
+        </div>
+        <a href="{{ url_for('dashboard.abr_page') }}" class="btn-ns-primary btn-ns-sm w-100 justify-content-center">Launch ABR Workspace</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- OAE Monitoring Card -->
+  <div class="col-lg-4">
+    <div class="ns-card ns-card-accent-cyan h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="audio-waveform"></i>OAE Monitor Status</h3>
+        <span class="ns-badge ns-badge-muted" id="dashOaeStatus">NO SESSION</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Patient</div><div class="ns-readout-value" id="dashOaePatient">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Selected Ear</div><div class="ns-readout-value" id="dashOaeEar">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Mic Status</div><div class="ns-readout-value" id="dashOaeMic">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Signal Quality</div><div class="ns-readout-value" id="dashOaeQuality">NO_DATA</div></div></div>
+        </div>
+        <a href="{{ url_for('dashboard.oae_page') }}" class="btn-ns-cyan btn-ns-sm w-100 justify-content-center">Launch OAE Workspace</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="bar-chart-3"></i>Daily Screening Activity (Last 14 Days)</h3>
+        <span class="badge bg-light text-secondary border">SQLite Live</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-chart-container"><canvas id="dailyActivityChart"></canvas></div>
+        <div class="ns-empty d-none" id="dailyEmpty"><i data-lucide="bar-chart-2"></i><h6>No screening activity yet</h6><p class="small mb-0">Register a patient and create ABR/OAE sessions to populate daily analytics.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="pie-chart"></i>ABR vs OAE Comparison</h3>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-chart-container"><canvas id="comparisonChart"></canvas></div>
+        <div class="ns-empty d-none" id="compEmpty"><i data-lucide="circle-dashed"></i><h6>No sessions recorded</h6><p class="small mb-0">Modality distribution appears once sessions exist.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="trending-up"></i>Monthly Screening Statistics</h3>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-chart-container compact"><canvas id="monthlyChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="history"></i>Recent Screening Activity</h3>
+        <a href="{{ url_for('dashboard.sessions_page') }}" class="small text-decoration-none fw-semibold">View all sessions &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="ns-table">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Patient</th>
+              <th>Type</th>
+              <th>Ear</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody id="recentActivityBody">
+            <tr><td colspan="6" class="text-center text-muted py-4">Loading recent sessions&hellip;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+

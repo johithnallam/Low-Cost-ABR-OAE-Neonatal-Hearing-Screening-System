@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}System Settings{% endblock %}
+{% block breadcrumb %}System Settings{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">System Settings</h1>
+    <p class="ns-page-subtitle">Configure STM32 serial parameters, application metadata, local storage paths, backups, and your account security.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form class="ns-card mb-3" id="settingsForm">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="settings"></i>Hardware &amp; Application Configuration</h3>
+        {% if current_user.role == 'admin' %}
+        <button type="submit" class="btn-ns-primary btn-ns-sm">Save Settings</button>
+        {% endif %}
+      </div>
+      <div class="ns-card-body">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="ns-form-label">Application Name</label><input type="text" class="form-control" id="setAppName" {{ 'disabled' if current_user.role != 'admin' }}></div>
+          <div class="col-md-6"><label class="ns-form-label">Research Centre ID</label><input type="text" class="form-control font-mono" id="setCentre" {{ 'disabled' if current_user.role != 'admin' }}></div>
+          <div class="col-md-4"><label class="ns-form-label">Default COM Port</label><input type="text" class="form-control font-mono" id="setPort" placeholder="e.g. COM3" {{ 'disabled' if current_user.role != 'admin' }}></div>
+          <div class="col-md-4"><label class="ns-form-label">Default Baud Rate</label><select class="form-select font-mono" id="setBaud" {{ 'disabled' if current_user.role != 'admin' }}><option>9600</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option></select></div>
+          <div class="col-md-4"><label class="ns-form-label">Read Timeout (s)</label><input type="number" step="0.1" class="form-control font-mono" id="setTimeout" {{ 'disabled' if current_user.role != 'admin' }}></div>
+          <div class="col-md-6"><label class="ns-form-label">Default Graph Time Window (ms)</label><input type="number" class="form-control font-mono" id="setWindow" {{ 'disabled' if current_user.role != 'admin' }}></div>
+          <div class="col-md-6"><label class="ns-form-label">Date Format</label><select class="form-select font-mono" id="setDateFmt" {{ 'disabled' if current_user.role != 'admin' }}><option>YYYY-MM-DD</option><option>DD-MM-YYYY</option></select></div>
+        </div>
+      </div>
+    </form>
+
+    <div class="ns-card">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="hard-drive"></i>Local Offline Storage &amp; Backup</h3>
+        {% if current_user.role == 'admin' %}
+        <button type="button" class="btn-ns-outline btn-ns-sm" id="backupBtn"><i data-lucide="database-backup" style="width:14px;height:14px"></i>Create SQLite Backup</button>
+        {% endif %}
+      </div>
+      <div class="ns-card-body small font-mono" id="storagePathsBox">Loading storage paths&hellip;</div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <form class="ns-card" id="changePwForm">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="key-round"></i>Change Account Password</h3></div>
+      <div class="ns-card-body">
+        <div class="mb-3"><label class="ns-form-label">Current Password</label><input type="password" class="form-control" id="pwCurrent" required></div>
+        <div class="mb-3"><label class="ns-form-label">New Password (min 8 chars)</label><input type="password" class="form-control" id="pwNew" minlength="8" required></div>
+        <button type="submit" class="btn-ns-primary btn-ns-sm w-100 justify-content-center">Update Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const r = await NS.api('/api/v1/settings');
+    const s = r.data.settings;
+    document.getElementById('setAppName').value = s.app_name.value;
+    document.getElementById('setCentre').value = s.research_centre.value;
+    document.getElementById('setPort').value = s.serial_default_port.value;
+    document.getElementById('setBaud').value = s.serial_baud_rate.value;
+    document.getElementById('setTimeout').value = s.serial_timeout_s.value;
+    document.getElementById('setWindow').value = s.default_time_window_ms.value;
+    document.getElementById('setDateFmt').value = s.date_format.value;
+    const st = r.data.storage;
+    document.getElementById('storagePathsBox').innerHTML = Object.entries(st).map(([k,v]) => `<div class="mb-1"><strong class="text-uppercase text-muted">${k}:</strong> ${NS.esc(v)}</div>`).join('');
+  } catch (e) { NS.toast(e.message, 'error'); }
+
+  document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await NS.api('/api/v1/settings', { method: 'PUT', body: {
+        app_name: document.getElementById('setAppName').value,
+        research_centre: document.getElementById('setCentre').value,
+        serial_default_port: document.getElementById('setPort').value,
+        serial_baud_rate: document.getElementById('setBaud').value,
+        serial_timeout_s: document.getElementById('setTimeout').value,
+        default_time_window_ms: document.getElementById('setWindow').value,
+        date_format: document.getElementById('setDateFmt').value,
+      }});
+      NS.toast('System settings saved.', 'success');
+    } catch (err) { NS.toast(err.message, 'error'); }
+  });
+
+  const bb = document.getElementById('backupBtn');
+  if (bb) bb.addEventListener('click', async () => {
+    try {
+      const r = await NS.api('/api/v1/settings/backup', { method: 'POST' });
+      NS.toast(`Backup created: ${r.data.filename}`, 'success');
+    } catch (err) { NS.toast(err.message, 'error'); }
+  });
+
+  document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await NS.api('/api/v1/auth/change-password', { method: 'POST', body: {
+        current_password: document.getElementById('pwCurrent').value,
+        new_password: document.getElementById('pwNew').value,
+      }});
+      e.target.reset();
+      NS.toast('Password updated successfully.', 'success');
+    } catch (err) { NS.toast(err.message, 'error'); }
+  });
+});
+</script>
+{% endblock %}
+

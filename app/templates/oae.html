@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}OAE Monitoring{% endblock %}
+{% block breadcrumb %}OAE Monitoring{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">OAE Monitoring Module</h1>
+    <p class="ns-page-subtitle">Otoacoustic Emissions microphone waveform, Hann-windowed FFT spectrum, and calibration-aware noise-floor analysis.</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <span class="ns-badge ns-badge-muted" id="oaeCalBadge">NOT CALIBRATED</span>
+    <span class="ns-badge ns-badge-muted" id="oaeResponseTypeBadge">MICROPHONE SIGNAL</span>
+    <span class="ns-badge ns-badge-disconnected" id="oaeHwBadge"><span class="ns-dot"></span>DISCONNECTED</span>
+    <span class="ns-badge ns-badge-idle" id="oaeAcqBadge">IDLE</span>
+    <span class="ns-badge ns-badge-simulated d-none" id="oaeSimBadge">SIMULATED DATA</span>
+  </div>
+</div>
+
+<!-- OAE Configuration -->
+<div class="ns-card ns-card-accent-cyan mb-3">
+  <div class="ns-card-header">
+    <h3 class="ns-card-title"><i data-lucide="sliders-horizontal"></i>OAE Test Configuration</h3>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if current_user.role in ('admin', 'researcher') %}
+      <button type="button" class="btn-ns-cyan btn-ns-sm" id="oaeCreateSessionBtn"><i data-lucide="plus" style="width:14px;height:14px"></i>New / Bind Session</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="oaeStartBtn"><i data-lucide="play" style="width:14px;height:14px"></i>Start</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="oaeStopBtn"><i data-lucide="square" style="width:14px;height:14px"></i>Stop</button>
+      <button type="button" class="btn-ns-primary btn-ns-sm" id="oaeSaveWfBtn"><i data-lucide="save" style="width:14px;height:14px"></i>Save Capture</button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="ns-card-body">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="ns-form-label">Patient</label>
+        <select class="form-select" id="oaePatientSelect"><option value="">Select patient...</option></select>
+      </div>
+      <div class="col-md-3">
+        <label class="ns-form-label">OAE Session</label>
+        <select class="form-select font-mono" id="oaeSessionSelect"><option value="">Select or create session...</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Ear</label>
+        <select class="form-select" id="oaeEar"><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Stimulus Type</label>
+        <select class="form-select" id="oaeStimType"><option value="DPOAE">DPOAE</option><option value="TEOAE">TEOAE</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Mic Status</label>
+        <select class="form-select" id="oaeMicStatus"><option value="UNVERIFIED">Unverified</option><option value="CONNECTED">Connected</option><option value="CALIBRATED">Calibrated</option><option value="FAULT">Fault</option></select>
+      </div>
+      <div class="col-md-4">
+        <label class="ns-form-label">Stimulus Frequencies (Hz)</label>
+        <input type="text" class="form-control font-mono" id="oaeFreqs" value="1000,2000,3000,4000">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Intensity (dB SPL)</label>
+        <input type="number" class="form-control font-mono" id="oaeIntensity" placeholder="65">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label">Duration (s)</label>
+        <input type="number" class="form-control font-mono" id="oaeDuration" value="30">
+      </div>
+      <div class="col-md-4">
+        <label class="ns-form-label">Response Classification</label>
+        <select class="form-select" id="oaeClassification">
+          <option value="MICROPHONE_SIGNAL">Recorded Microphone Signal (Uncalibrated)</option>
+          <option value="STIMULUS_RESPONSE">Stimulus Response</option>
+          <option value="ESTIMATED_EMISSION">Estimated Emission (Research)</option>
+          <option value="VALIDATED_OAE">Validated OAE Response</option>
+        </select>
+      </div>
+    </div>
+    <div class="ns-proto-note mt-2">
+      <strong>Scientific integrity notice:</strong> Raw microphone readings are never labeled as confirmed cochlear emissions. Magnitude is shown in <strong>dB (relative)</strong> unless microphone calibration is verified.
+    </div>
+  </div>
+</div>
+
+<!-- Microphone Waveform & Frequency Spectrum -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="audio-waveform"></i>Recorded Microphone Waveform</h3>
+        <button type="button" class="btn-ns-outline btn-ns-sm" id="oaePauseBtn"><i data-lucide="pause" style="width:14px;height:14px"></i>Pause</button>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-scope-box">
+          <div class="ns-scope-overlay" id="oaeNoDataOverlay">
+            <i data-lucide="mic-off" style="width:32px;height:32px;color:#67E8F9"></i>
+            <h6>WAITING FOR HARDWARE DATA</h6>
+            <p class="small mb-2" style="color:#94A3B8">Connect STM32 NUCLEO-F446RE to stream OAE microphone sample blocks.</p>
+          </div>
+          <div class="ns-chart-container"><canvas id="oaeWaveChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="bar-chart-3"></i>FFT Frequency Spectrum &amp; Noise Floor</h3>
+        <span class="badge bg-light text-secondary border font-mono" id="oaeSpecUnit">dB (rel.)</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-scope-box light">
+          <div class="ns-chart-container"><canvas id="oaeFftChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Metrics & Frequency-Wise Response -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="activity"></i>Frequency-Wise Response vs Noise Floor</h3></div>
+      <div class="ns-card-body">
+        <div class="ns-chart-container compact"><canvas id="oaeFreqRespChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="gauge"></i>OAE Signal &amp; Validity Summary</h3></div>
+      <div class="ns-card-body">
+        <div class="row g-2">
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Peak Frequency (Hz)</div><div class="ns-readout-value" id="oaePeakFreq">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">RMS Response</div><div class="ns-readout-value" id="oaeRms">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Noise Floor</div><div class="ns-readout-value" id="oaeNoise">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Estimated SNR (dB)</div><div class="ns-readout-value" id="oaeSnr">&mdash;</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Measurement Validity</div><div class="ns-readout-value" id="oaeValidity">NO_DATA</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Calibration State</div><div class="ns-readout-value" id="oaeCalState">NOT_CALIBRATED</div></div></div>
+          <div class="col-12"><div class="ns-readout"><div class="ns-readout-label">Stimulus Contamination Indicator</div><div class="ns-readout-value small" id="oaeStimContam">NOT_ASSESSED</div></div></div>
+        </div>
+        <div class="small text-muted font-mono mt-3" id="oaeBufferInfo">Samples in buffer: 0 &middot; Source: NONE</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/oae.js') }}"></script>
+{% endblock %}

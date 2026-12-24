@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Hardware Connection{% endblock %}
+{% block breadcrumb %}Hardware Connection{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">STM32 NUCLEO-F446RE Hardware Bridge</h1>
+    <p class="ns-page-subtitle">USB Virtual COM port detection, PySerial JSON Lines protocol validation, and explicit software demo mode.</p>
+  </div>
+  <span class="ns-badge ns-badge-disconnected" id="hwPageBadge"><span class="ns-dot"></span>DISCONNECTED</span>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="ns-card ns-card-accent-navy h-100">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="usb"></i>Serial Port Control</h3>
+        <button type="button" class="btn-ns-outline btn-ns-sm" id="hwRefreshPortsBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i>Refresh COM Ports</button>
+      </div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-md-7">
+            <label class="ns-form-label">Available Serial / COM Port</label>
+            <select class="form-select font-mono" id="hwPortSelect"><option value="">Scanning ports...</option></select>
+          </div>
+          <div class="col-md-5">
+            <label class="ns-form-label">Baud Rate</label>
+            <select class="form-select font-mono" id="hwBaudSelect">
+              <option value="9600">9600</option>
+              <option value="57600">57600</option>
+              <option value="115200" selected>115200</option>
+              <option value="230400">230400</option>
+              <option value="460800">460800</option>
+              <option value="921600">921600</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="hwAutoReconnect" checked>
+          <label class="form-check-label small" for="hwAutoReconnect">Enable controlled auto-reconnect on USB interruption</label>
+        </div>
+        {% if current_user.role in ('admin', 'researcher') %}
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="button" class="btn-ns-primary" id="hwConnectBtn"><i data-lucide="plug" style="width:15px;height:15px"></i>Connect</button>
+          <button type="button" class="btn-ns-outline" id="hwDisconnectBtn"><i data-lucide="unplug" style="width:15px;height:15px"></i>Disconnect</button>
+          <button type="button" class="btn-ns-outline" id="hwPingBtn"><i data-lucide="radio" style="width:15px;height:15px"></i>Test Ping</button>
+        </div>
+        {% else %}
+        <div class="small text-muted">Hardware connection controls require Administrator or Researcher privileges.</div>
+        {% endif %}
+        <div class="small text-danger mt-2 d-none font-mono" id="hwLastError"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ns-card ns-card-accent-cyan h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="activity"></i>Live Link Telemetry</h3></div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Device ID</div><div class="ns-readout-value text-truncate" id="hwDeviceId">NONE</div></div></div>
+          <div class="col-6"><div class="ns-readout"><div class="ns-readout-label">Acquisition Status</div><div class="ns-readout-value" id="hwAcqStatus">IDLE</div></div></div>
+          <div class="col-4"><div class="ns-readout"><div class="ns-readout-label">Packets</div><div class="ns-readout-value" id="hwPacketCount">0</div></div></div>
+          <div class="col-4"><div class="ns-readout"><div class="ns-readout-label">Errors</div><div class="ns-readout-value text-danger" id="hwErrorCount">0</div></div></div>
+          <div class="col-4"><div class="ns-readout"><div class="ns-readout-label">Missing / OOO</div><div class="ns-readout-value" id="hwSeqCount">0 / 0</div></div></div>
+        </div>
+        <div class="small text-muted font-mono mb-1">Port: <span id="hwSelectedPort">&mdash;</span> &middot; Duplicates: <span id="hwDupCount">0</span></div>
+        <div class="small text-muted font-mono mb-1">Last received timestamp: <span id="hwLastTs">Never</span></div>
+        <div class="small text-muted font-mono">Bound session: <span id="hwBoundSession">None</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Calibration Framework Panel -->
+<div class="ns-card mb-3">
+  <div class="ns-card-header">
+    <h3 class="ns-card-title"><i data-lucide="ruler"></i>Hardware Calibration Status (Instrument-Verified Only)</h3>
+    <span class="small text-muted">Calibrated units are blocked until valid measurements are recorded.</span>
+  </div>
+  <div class="ns-card-body">
+    <div class="row g-3" id="calibrationCardsRow">
+      <div class="col-md-6"><div class="ns-readout"><div class="ns-readout-label">ABR Calibration</div><div class="ns-readout-value" id="calAbrStatus">NOT_CALIBRATED</div><div class="small text-muted mt-1" id="calAbrDetails">Measure Vref, ADC bits, and AFE gain before marking calibrated.</div></div></div>
+      <div class="col-md-6"><div class="ns-readout"><div class="ns-readout-label">OAE Calibration</div><div class="ns-readout-value" id="calOaeStatus">NOT_CALIBRATED</div><div class="small text-muted mt-1" id="calOaeDetails">Measure mic sensitivity and reference SPL with acoustic coupler.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Explicit Software Demonstration Mode -->
+{% if current_user.role in ('admin', 'researcher') %}
+<div class="ns-card mb-3" style="border-left:4px solid #F59E0B">
+  <div class="ns-card-header">
+    <h3 class="ns-card-title"><i data-lucide="flask-conical" style="color:#D97706"></i>Software Demonstration Mode (Simulated Source)</h3>
+    <span class="ns-badge ns-badge-muted" id="demoStateBadge">OFF</span>
+  </div>
+  <div class="ns-card-body">
+    <p class="small text-muted mb-3">
+      When no physical STM32 NUCLEO-F446RE is attached, NEUROSCAN shows <strong>NO HARDWARE DATA AVAILABLE</strong>. You may explicitly opt into Software Demonstration Mode below to verify charts, FFT, and PDF pipelines. Every generated sample is permanently tagged <span class="ns-badge ns-badge-simulated">SIMULATED DATA</span>.
+    </p>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <select class="form-select form-select-sm" id="demoTestType" style="width:140px"><option value="ABR">ABR Demo</option><option value="OAE">OAE Demo</option></select>
+      <select class="form-select form-select-sm" id="demoEar" style="width:130px"><option value="LEFT">LEFT Ear</option><option value="RIGHT">RIGHT Ear</option></select>
+      <button type="button" class="btn btn-warning btn-sm fw-semibold" id="startDemoBtn">Start Simulated Stream</button>
+      <button type="button" class="btn-ns-outline btn-ns-sm" id="stopDemoBtn">Stop Demo Mode</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="terminal"></i>Last Received Packet (JSON Lines)</h3></div>
+      <div class="ns-card-body">
+        <pre class="bg-dark text-info p-3 rounded-3 font-mono small mb-0" id="hwLastPacketPre" style="min-height:170px;overflow:auto">NO HARDWARE DATA AVAILABLE</pre>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ns-card h-100">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="file-json"></i>Protocol Schema Example (v1.0)</h3></div>
+      <div class="ns-card-body">
+<pre class="bg-light border p-3 rounded-3 font-mono small mb-0" style="overflow:auto">{
+  "protocol_version": "1.0",
+  "device": "STM32_NUCLEO_F446RE",
+  "message_id": 1024,
+  "test_type": "ABR",
+  "session_id": "NS-ABR-261223-A1B2",
+  "patient_id": "NS-2612-0001",
+  "ear": "LEFT",
+  "timestamp": "2026-12-23T10:30:00",
+  "sample_rate_hz": 1000,
+  "amplitude_uv": 2.5,
+  "signal_quality": "VALID"
+}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hardware.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Waveform Analysis{% endblock %}
+{% block breadcrumb %}Waveform Analysis{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Waveform Analysis Workstation</h1>
+    <p class="ns-page-subtitle">Compare saved recordings, overlay multi-session traces, apply non-destructive filtering, and inspect processing provenance.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn-ns-outline btn-ns-sm" id="waResetZoomBtn"><i data-lucide="rotate-ccw" style="width:14px;height:14px"></i>Reset Zoom</button>
+    <button type="button" class="btn-ns-outline btn-ns-sm" id="waExportBtn"><i data-lucide="download" style="width:14px;height:14px"></i>Export CSV</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Left Selector Panel -->
+  <div class="col-lg-4">
+    <div class="ns-card mb-3">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="layers"></i>Recorded Waveforms</h3></div>
+      <div class="ns-card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <select class="form-select form-select-sm" id="waFilterType"><option value="">All Types</option><option value="ABR">ABR</option><option value="OAE">OAE</option></select>
+          </div>
+          <div class="col-6">
+            <select class="form-select form-select-sm" id="waFilterEar"><option value="">Both Ears</option><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select>
+          </div>
+        </div>
+        <div id="waWaveformList" class="d-flex flex-column gap-2" style="max-height:280px;overflow-y:auto">
+          <div class="text-muted small text-center py-3">Loading waveforms&hellip;</div>
+        </div>
+        <button type="button" class="btn-ns-primary btn-ns-sm w-100 justify-content-center mt-3" id="waCompareBtn">Overlay Selected (max 6)</button>
+      </div>
+    </div>
+
+    <!-- Non-destructive Signal Processing -->
+    <div class="ns-card">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="sliders"></i>Signal Processing</h3></div>
+      <div class="ns-card-body">
+        <div class="mb-2">
+          <label class="ns-form-label">Operation (Preserves Raw)</label>
+          <select class="form-select form-select-sm" id="waProcMode">
+            <option value="BASELINE_CORRECTED">Baseline Correction (Linear Detrend)</option>
+            <option value="FILTERED">Bandpass Filter (Cosine-Tapered FFT)</option>
+            <option value="AVERAGED">Moving Average Smoothing</option>
+          </select>
+        </div>
+        <div class="row g-2 mb-2" id="waBandpassParams">
+          <div class="col-6"><label class="ns-form-label">Low Hz</label><input type="number" class="form-control form-control-sm font-mono" id="waLowHz" value="30"></div>
+          <div class="col-6"><label class="ns-form-label">High Hz</label><input type="number" class="form-control form-control-sm font-mono" id="waHighHz" value="300"></div>
+        </div>
+        <div class="mb-3">
+          <label class="ns-form-label">Smoothing Window (samples)</label>
+          <input type="number" class="form-control form-control-sm font-mono" id="waWindow" value="5" min="1" max="51">
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-ns-outline btn-ns-sm flex-fill justify-content-center" id="waPreviewProcBtn">Preview</button>
+          {% if current_user.role in ('admin', 'researcher') %}
+          <button type="button" class="btn-ns-cyan btn-ns-sm flex-fill justify-content-center" id="waSaveProcBtn">Save New Copy</button>
+          {% endif %}
+        </div>
+        <div class="ns-proto-note mt-2">Original raw CSV recordings are immutable and never overwritten.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Workstation Canvas -->
+  <div class="col-lg-8">
+    <div class="ns-card mb-3">
+      <div class="ns-card-header">
+        <h3 class="ns-card-title"><i data-lucide="line-chart"></i>Signal Comparison Canvas</h3>
+        <span class="badge bg-light text-secondary border font-mono" id="waMetaBadge">No waveform loaded</span>
+      </div>
+      <div class="ns-card-body">
+        <div class="ns-scope-box">
+          <div class="ns-scope-overlay" id="waEmptyOverlay">
+            <i data-lucide="activity" style="width:34px;height:34px;color:#67E8F9"></i>
+            <h6>SELECT A WAVEFORM</h6>
+            <p class="small mb-0" style="color:#94A3B8">Choose one or more saved recordings from the left panel to inspect or overlay.</p>
+          </div>
+          <div class="ns-chart-container tall"><canvas id="waChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ns-card">
+      <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="git-commit-horizontal"></i>Processing Provenance &amp; Metadata</h3></div>
+      <div class="ns-card-body">
+        <div id="waProvenanceBox" class="small text-muted font-mono">Load a waveform to inspect SHA-256 checksum, sample rate, units, and processing history.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+{% endblock %}
+

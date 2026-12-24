@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block breadcrumb %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Security &amp; Activity Audit Logs</h1>
+    <p class="ns-page-subtitle">Immutable chronological trail of authentication, patient, hardware, report, and administrative events.</p>
+  </div>
+</div>
+
+<div class="ns-card mb-3">
+  <div class="ns-card-body py-3">
+    <div class="row g-2">
+      <div class="col-md-4"><input type="search" class="form-control" id="audSearch" placeholder="Search user, action, or details..."></div>
+      <div class="col-md-3"><input type="text" class="form-control" id="audEntity" placeholder="Entity (Patient, User, Report...)"></div>
+      <div class="col-md-3"><input type="text" class="form-control" id="audAction" placeholder="Action filter..."></div>
+      <div class="col-md-2"><button type="button" class="btn-ns-outline w-100 justify-content-center" id="audRefreshBtn">Apply Filter</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="ns-card">
+  <div class="table-responsive">
+    <table class="ns-table">
+      <thead><tr><th>Timestamp (UTC)</th><th>User</th><th>Action</th><th>Entity</th><th>IP</th><th>Details</th></tr></thead>
+      <tbody id="auditTableBody"><tr><td colspan="6" class="text-center text-muted py-4">Loading audit trail&hellip;</td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  async function loadLogs() {
+    const p = new URLSearchParams();
+    if (document.getElementById('audSearch').value.trim()) p.set('search', document.getElementById('audSearch').value.trim());
+    if (document.getElementById('audEntity').value.trim()) p.set('entity_type', document.getElementById('audEntity').value.trim());
+    if (document.getElementById('audAction').value.trim()) p.set('action', document.getElementById('audAction').value.trim());
+    const r = await NS.api('/api/v1/audit-logs?' + p.toString());
+    const tb = document.getElementById('auditTableBody');
+    tb.innerHTML = r.data.length ? r.data.map(l => `
+      <tr>
+        <td class="font-mono small text-muted text-nowrap">${NS.fmtDate(l.timestamp)}</td>
+        <td class="font-mono fw-semibold">${NS.esc(l.username)}</td>
+        <td><span class="ns-badge ns-badge-info">${NS.esc(l.action)}</span></td>
+        <td class="small">${NS.esc(l.entity_type)} ${l.entity_id ? `<span class="font-mono text-muted">#${NS.esc(l.entity_id)}</span>` : ''}</td>
+        <td class="font-mono small text-muted">${NS.esc(l.ip_address || '-')}</td>
+        <td class="font-mono small text-muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${NS.esc(typeof l.details === 'object' ? JSON.stringify(l.details) : l.details)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No matching audit entries.</td></tr>';
+  }
+  document.getElementById('audRefreshBtn').addEventListener('click', loadLogs);
+  document.getElementById('audSearch').addEventListener('input', loadLogs);
+  loadLogs();
+});
+</script>
+{% endblock %}
+

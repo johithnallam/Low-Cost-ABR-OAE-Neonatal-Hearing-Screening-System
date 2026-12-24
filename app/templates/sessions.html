@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Screening Sessions{% endblock %}
+{% block breadcrumb %}Screening Sessions{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Screening Sessions</h1>
+    <p class="ns-page-subtitle">Independently manage ABR and OAE screening acquisitions, lifecycle controls, and hardware binding.</p>
+  </div>
+  {% if current_user.role in ('admin', 'researcher') %}
+  <button type="button" class="btn-ns-primary" data-bs-toggle="modal" data-bs-target="#newSessionModal"><i data-lucide="plus" style="width:15px;height:15px"></i>Create Session</button>
+  {% endif %}
+</div>
+
+<div class="ns-card mb-3">
+  <div class="ns-card-body py-3">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <select class="form-select" id="sessFilterType"><option value="">All Modalities</option><option value="ABR">ABR</option><option value="OAE">OAE</option></select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" id="sessFilterEar"><option value="">Both Ears</option><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" id="sessFilterStatus">
+          <option value="">All Statuses</option>
+          <option value="CREATED">CREATED</option>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="PAUSED">PAUSED</option>
+          <option value="COMPLETED">COMPLETED</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+      </div>
+      <div class="col-md-3 text-md-end">
+        <button type="button" class="btn-ns-outline w-100 w-md-auto justify-content-center" id="sessRefreshBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i>Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ns-card">
+  <div class="table-responsive">
+    <table class="ns-table">
+      <thead>
+        <tr>
+          <th>Session ID</th><th>Patient</th><th>Type</th><th>Ear</th><th>Status</th><th>Device</th><th>Waveforms</th><th>Created</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="sessionsTableBody"><tr><td colspan="9" class="text-center text-muted py-4">Loading sessions&hellip;</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Session Modal -->
+<div class="modal fade" id="newSessionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="newSessionForm">
+      <div class="modal-header"><h6 class="modal-title fw-bold mb-0">Create Screening Session</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="ns-form-label">Patient *</label><select class="form-select" id="nsPatientId" required></select></div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><label class="ns-form-label">Test Type *</label><select class="form-select" id="nsTestType"><option value="ABR">ABR</option><option value="OAE">OAE</option></select></div>
+          <div class="col-6"><label class="ns-form-label">Ear *</label><select class="form-select" id="nsEar"><option value="LEFT">LEFT</option><option value="RIGHT">RIGHT</option></select></div>
+        </div>
+        <div class="mb-3"><label class="ns-form-label">Device ID</label><input type="text" class="form-control font-mono" id="nsDeviceId" value="STM32_NUCLEO_F446RE"></div>
+        <div class="mb-2"><label class="ns-form-label">Technical Remarks</label><textarea class="form-control" id="nsNotes" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ns-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn-ns-primary">Create Session</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const canEdit = ['admin', 'researcher'].includes(document.body.dataset.userRole);
+  async function loadPatients() {
+    const r = await NS.api('/api/v1/patients?per_page=100');
+    const sel = document.getElementById('nsPatientId');
+    sel.innerHTML = r.data.map(p => `<option value="${p.id}">${NS.esc(p.patient_code)} — ${NS.esc(p.patient_name)}</option>`).join('');
+  }
+  async function loadSessions() {
+    const params = new URLSearchParams();
+    const tt = document.getElementById('sessFilterType').value;
+    const ear = document.getElementById('sessFilterEar').value;
+    const st = document.getElementById('sessFilterStatus').value;
+    if (tt) params.set('test_type', tt);
+    if (ear) params.set('ear', ear);
+    if (st) params.set('status', st);
+    const r = await NS.api('/api/v1/sessions?' + params.toString());
+    const tb = document.getElementById('sessionsTableBody');
+    if (!r.data.length) {
+      tb.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No screening sessions found.</td></tr>';
+      return;
+    }
+    tb.innerHTML = r.data.map(s => `
+      <tr>
+        <td class="font-mono fw-semibold">${NS.esc(s.session_code)} ${s.is_simulated ? '<span class="ns-badge ns-badge-simulated ms-1">SIM</span>' : ''}</td>
+        <td><a href="/patients/${s.patient_id}" class="text-decoration-none fw-medium">${NS.esc(s.patient_code)}</a> <span class="text-muted small">${NS.esc(s.patient_name)}</span></td>
+        <td><span class="ns-badge ${s.test_type==='ABR'?'ns-badge-info':'ns-badge-acquiring'}">${NS.esc(s.test_type)}</span></td>
+        <td class="font-mono">${NS.esc(s.ear)}</td>
+        <td>${NS.statusBadge(s.status)}</td>
+        <td class="font-mono small text-muted">${NS.esc(s.device_id)}</td>
+        <td class="font-mono">${s.waveform_count}</td>
+        <td class="font-mono small text-muted">${NS.fmtDate(s.created_at)}</td>
+        <td class="text-end text-nowrap">
+          ${canEdit && s.status !== 'COMPLETED' && s.status !== 'CANCELLED' ? `<button class="btn-ns-outline btn-ns-sm me-1" onclick="nsSessAction(${s.id},'start')">Start</button>` : ''}
+          ${canEdit && s.status === 'ACTIVE' ? `<button class="btn-ns-outline btn-ns-sm me-1" onclick="nsSessAction(${s.id},'stop','COMPLETED')">Complete</button><button class="btn-ns-outline btn-ns-sm text-danger" onclick="nsSessAction(${s.id},'stop','CANCELLED')">Cancel</button>` : ''}
+          <a href="/${s.test_type.toLowerCase()}" class="btn-ns-outline btn-ns-sm">Monitor</a>
+        </td>
+      </tr>`).join('');
+  }
+  window.nsSessAction = async (id, act, status) => {
+    try {
+      const body = status ? { status } : {};
+      await NS.api(`/api/v1/sessions/${id}/${act}`, { method: 'POST', body });
+      NS.toast(`Session ${act === 'start' ? 'started & bound to hardware' : 'updated'}.`, 'success');
+      loadSessions();
+    } catch (e) { NS.toast(e.message, 'error'); }
+  };
+  document.getElementById('newSessionForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await NS.api('/api/v1/sessions', {
+        method: 'POST',
+        body: {
+          patient_id: document.getElementById('nsPatientId').value,
+          test_type: document.getElementById('nsTestType').value,
+          ear: document.getElementById('nsEar').value,
+          device_id: document.getElementById('nsDeviceId').value,
+          technical_notes: document.getElementById('nsNotes').value,
+        },
+      });
+      bootstrap.Modal.getInstance(document.getElementById('newSessionModal')).hide();
+      NS.toast('Screening session created.', 'success');
+      loadSessions();
+    } catch (err) { NS.toast(err.message, 'error'); }
+  });
+  ['sessFilterType', 'sessFilterEar', 'sessFilterStatus'].forEach(id => document.getElementById(id).addEventListener('change', loadSessions));
+  document.getElementById('sessRefreshBtn').addEventListener('click', loadSessions);
+  loadPatients(); loadSessions();
+});
+</script>
+{% endblock %}
+

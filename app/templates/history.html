@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Patient History{% endblock %}
+{% block breadcrumb %}Patient History{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Patient Screening History</h1>
+    <p class="ns-page-subtitle">Longitudinal ABR/OAE session timeline, ear-wise results, waveform archive, and report history.</p>
+  </div>
+</div>
+
+<div class="ns-card mb-3">
+  <div class="ns-card-body py-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="ns-form-label mb-1">Select Patient</label>
+        <select class="form-select" id="histPatientSelect"><option value="">Choose a patient...</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label mb-1">Modality</label>
+        <select class="form-select" id="histTypeFilter"><option value="">All</option><option value="ABR">ABR</option><option value="OAE">OAE</option></select>
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label mb-1">From</label>
+        <input type="date" class="form-control" id="histDateFrom">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label mb-1">To</label>
+        <input type="date" class="form-control" id="histDateTo">
+      </div>
+      <div class="col-md-2">
+        <label class="ns-form-label mb-1">Search</label>
+        <input type="search" class="form-control" id="histSearch" placeholder="Session / note...">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="histContent">
+  <div class="ns-card"><div class="ns-empty"><i data-lucide="history"></i><h6>Select a patient</h6><p class="small mb-0">Choose a subject above to view their full ABR/OAE timeline and report history.</p></div></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const sel = document.getElementById('histPatientSelect');
+  const pr = await NS.api('/api/v1/patients?per_page=100');
+  sel.innerHTML = '<option value="">Choose a patient...</option>' + pr.data.map(p => `<option value="${p.id}">${NS.esc(p.patient_code)} — ${NS.esc(p.patient_name)}</option>`).join('');
+  const qPid = new URLSearchParams(location.search).get('patient_id');
+  if (qPid) { sel.value = qPid; loadHistory(); }
+
+  async function loadHistory() {
+    const pid = sel.value;
+    if (!pid) return;
+    const params = new URLSearchParams();
+    if (document.getElementById('histTypeFilter').value) params.set('test_type', document.getElementById('histTypeFilter').value);
+    if (document.getElementById('histDateFrom').value) params.set('date_from', document.getElementById('histDateFrom').value);
+    if (document.getElementById('histDateTo').value) params.set('date_to', document.getElementById('histDateTo').value);
+    if (document.getElementById('histSearch').value.trim()) params.set('search', document.getElementById('histSearch').value.trim());
+
+    const res = await NS.api(`/api/v1/history/${pid}?` + params.toString());
+    const d = res.data;
+    const sessionsHtml = d.sessions.length ? d.sessions.map(s => `
+      <div class="border-bottom py-3 d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="font-mono fw-bold">${NS.esc(s.session_code)}</span>
+            <span class="ns-badge ${s.test_type==='ABR'?'ns-badge-info':'ns-badge-acquiring'}">${NS.esc(s.test_type)}</span>
+            <span class="ns-badge ns-badge-muted">${NS.esc(s.ear)} EAR</span>
+            ${NS.statusBadge(s.status)}
+            ${s.is_simulated ? '<span class="ns-badge ns-badge-simulated">SIMULATED</span>' : ''}
+          </div>
+          <div class="small text-muted mt-1">Device: <span class="font-mono">${NS.esc(s.device_id)}</span> &middot; Waveforms: ${s.waveform_count} &middot; Operator: ${NS.esc(s.operator_name)}</div>
+          ${s.technical_notes ? `<div class="small mt-1">Remarks: ${NS.esc(s.technical_notes)}</div>` : ''}
+        </div>
+        <div class="text-end">
+          <div class="font-mono small text-muted mb-1">${NS.fmtDate(s.created_at)}</div>
+          <a href="/analysis" class="btn-ns-outline btn-ns-sm">Analyze Waveforms</a>
+        </div>
+      </div>`).join('') : '<div class="text-center text-muted py-4 small">No matching screening sessions.</div>';
+
+    const reportsHtml = d.reports.length ? d.reports.map(r => `
+      <tr>
+        <td class="font-mono fw-semibold">${NS.esc(r.report_code)}</td>
+        <td>${NS.esc(r.session_code || 'Summary')}</td>
+        <td>${NS.statusBadge(r.review_status)}</td>
+        <td class="font-mono small text-muted">${NS.fmtDate(r.created_at)}</td>
+        <td class="text-end"><a class="btn-ns-outline btn-ns-sm" href="/api/v1/reports/${r.id}/download">Download</a></td>
+      </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-3 small">No reports yet.</td></tr>';
+
+    document.getElementById('histContent').innerHTML = `
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="ns-card">
+            <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="calendar-clock"></i>Screening Timeline &mdash; ${NS.esc(d.patient.patient_code)}</h3></div>
+            <div class="ns-card-body py-1">${sessionsHtml}</div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="ns-card mb-3">
+            <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="user"></i>Subject Summary</h3></div>
+            <div class="ns-card-body small">
+              <div class="mb-1"><strong>ID:</strong> <span class="font-mono">${NS.esc(d.patient.patient_code)}</span></div>
+              <div class="mb-1"><strong>Identifier:</strong> ${NS.esc(d.patient.patient_name)}</div>
+              <div class="mb-1"><strong>Age:</strong> ${d.patient.age_days} days</div>
+              <div class="mb-1"><strong>ABR Sessions:</strong> ${d.patient.abr_sessions}</div>
+              <div><strong>OAE Sessions:</strong> ${d.patient.oae_sessions}</div>
+            </div>
+          </div>
+          <div class="ns-card">
+            <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="file-text"></i>Report History</h3></div>
+            <div class="table-responsive"><table class="ns-table"><thead><tr><th>Report</th><th>Scope</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${reportsHtml}</tbody></table></div>
+          </div>
+        </div>
+      </div>`;
+    lucide.createIcons();
+  }
+  ['histPatientSelect', 'histTypeFilter', 'histDateFrom', 'histDateTo'].forEach(id => document.getElementById(id).addEventListener('change', loadHistory));
+  document.getElementById('histSearch').addEventListener('input', loadHistory);
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_name }}{% endblock %} — NEUROSCAN</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/neuroscan-logo.svg') }}">
+  <!-- 100% Offline Local Assets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body data-user-role="{{ current_user.role if current_user.is_authenticated else '' }}"
+      data-user-name="{{ current_user.username if current_user.is_authenticated else '' }}">
+  <div class="ns-backdrop" id="nsBackdrop"></div>
+
+  <div class="ns-shell">
+    <!-- Fixed Collapsible Sidebar (15 Required Navigation Items) -->
+    <aside class="ns-sidebar" id="nsSidebar" aria-label="Primary Navigation">
+      <div class="ns-sidebar-brand">
+        <img src="{{ url_for('static', filename='images/neuroscan-logo.svg') }}" alt="NEUROSCAN Logo">
+        <div class="ns-brand-text">
+          <span class="ns-brand-name">NEUROSCAN</span>
+          <span class="ns-brand-sub">ABR / OAE Platform</span>
+        </div>
+      </div>
+
+      <nav class="ns-nav">
+        <div class="ns-nav-section">Monitoring</div>
+        <a href="{{ url_for('dashboard.overview') }}" class="ns-nav-link {% if active_page == 'dashboard' %}active{% endif %}" title="Overview Dashboard">
+          <i data-lucide="layout-dashboard"></i><span class="ns-nav-label">Overview Dashboard</span>
+        </a>
+        <a href="{{ url_for('dashboard.patient_register_page') }}" class="ns-nav-link {% if active_page == 'register' %}active{% endif %}" title="Patient Registration">
+          <i data-lucide="user-plus"></i><span class="ns-nav-label">Patient Registration</span>
+        </a>
+        <a href="{{ url_for('dashboard.patients_page') }}" class="ns-nav-link {% if active_page == 'patients' %}active{% endif %}" title="Patient Records">
+          <i data-lucide="users"></i><span class="ns-nav-label">Patient Records</span>
+        </a>
+
+        <div class="ns-nav-section">Acquisition</div>
+        <a href="{{ url_for('dashboard.abr_page') }}" class="ns-nav-link {% if active_page == 'abr' %}active{% endif %}" title="ABR Monitoring">
+          <i data-lucide="activity"></i><span class="ns-nav-label">ABR Monitoring</span>
+        </a>
+        <a href="{{ url_for('dashboard.oae_page') }}" class="ns-nav-link {% if active_page == 'oae' %}active{% endif %}" title="OAE Monitoring">
+          <i data-lucide="audio-waveform"></i><span class="ns-nav-label">OAE Monitoring</span>
+        </a>
+        <a href="{{ url_for('dashboard.sessions_page') }}" class="ns-nav-link {% if active_page == 'sessions' %}active{% endif %}" title="Screening Sessions">
+          <i data-lucide="calendar-clock"></i><span class="ns-nav-label">Screening Sessions</span>
+        </a>
+        <a href="{{ url_for('dashboard.results_page') }}" class="ns-nav-link {% if active_page == 'results' %}active{% endif %}" title="Screening Results">
+          <i data-lucide="clipboard-check"></i><span class="ns-nav-label">Screening Results</span>
+        </a>
+
+        <div class="ns-nav-section">Research &amp; Data</div>
+        <a href="{{ url_for('dashboard.analysis_page') }}" class="ns-nav-link {% if active_page == 'analysis' %}active{% endif %}" title="Waveform Analysis">
+          <i data-lucide="line-chart"></i><span class="ns-nav-label">Waveform Analysis</span>
+        </a>
+        <a href="{{ url_for('dashboard.history_page') }}" class="ns-nav-link {% if active_page == 'history' %}active{% endif %}" title="Patient History">
+          <i data-lucide="history"></i><span class="ns-nav-label">Patient History</span>
+        </a>
+        <a href="{{ url_for('dashboard.reports_page') }}" class="ns-nav-link {% if active_page == 'reports' %}active{% endif %}" title="Reports">
+          <i data-lucide="file-text"></i><span class="ns-nav-label">Reports</span>
+        </a>
+
+        <div class="ns-nav-section">System</div>
+        <a href="{{ url_for('dashboard.hardware_page') }}" class="ns-nav-link {% if active_page == 'hardware' %}active{% endif %}" title="Hardware Connection">
+          <i data-lucide="cpu"></i><span class="ns-nav-label">Hardware Connection</span>
+        </a>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('dashboard.users_page') }}" class="ns-nav-link {% if active_page == 'users' %}active{% endif %}" title="User Management">
+          <i data-lucide="shield-check"></i><span class="ns-nav-label">User Management</span>
+        </a>
+        <a href="{{ url_for('dashboard.audit_logs_page') }}" class="ns-nav-link {% if active_page == 'audit' %}active{% endif %}" title="Audit Logs">
+          <i data-lucide="scroll-text"></i><span class="ns-nav-label">Audit Logs</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('dashboard.settings_page') }}" class="ns-nav-link {% if active_page == 'settings' %}active{% endif %}" title="System Settings">
+          <i data-lucide="settings"></i><span class="ns-nav-label">System Settings</span>
+        </a>
+      </nav>
+
+      <div class="ns-sidebar-footer">
+        <a href="{{ url_for('auth.logout_page') }}" class="ns-nav-link ns-nav-logout" title="Logout">
+          <i data-lucide="log-out"></i><span class="ns-nav-label">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="ns-main">
+      <!-- Top Navigation Bar -->
+      <header class="ns-topbar">
+        <div class="ns-topbar-left">
+          <button type="button" class="ns-icon-btn" id="sidebarToggleBtn" aria-label="Toggle sidebar">
+            <i data-lucide="panel-left" style="width:17px;height:17px"></i>
+          </button>
+          <div class="ns-breadcrumb">
+            <span>NEUROSCAN</span>
+            <i data-lucide="chevron-right" style="width:13px;height:13px"></i>
+            <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong>
+          </div>
+        </div>
+
+        <div class="ns-topbar-right">
+          <form class="ns-search-wrap" action="{{ url_for('dashboard.patients_page') }}" method="get">
+            <i data-lucide="search"></i>
+            <input type="search" name="q" placeholder="Search patient ID or name..." aria-label="Search patients">
+          </form>
+
+          <a href="{{ url_for('dashboard.hardware_page') }}" class="ns-badge ns-badge-disconnected text-decoration-none" id="globalHwBadge" title="Hardware Link Status">
+            <span class="ns-dot"></span><span id="globalHwText">DISCONNECTED</span>
+          </a>
+
+          <span class="ns-clock" id="globalClock">--:--:--</span>
+
+          <!-- Notification Dropdown -->
+          <div class="dropdown">
+            <button type="button" class="ns-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+              <i data-lucide="bell" style="width:17px;height:17px"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end ns-notif-panel" id="nsNotifPanel">
+              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center bg-light">
+                <strong style="font-size:12px">System Notifications</strong>
+                <span class="badge bg-secondary-subtle text-secondary">Live</span>
+              </div>
+              <div id="nsNotifList">
+                <div class="ns-notif-item text-muted">No recent hardware alerts.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Dropdown -->
+          <div class="dropdown">
+            <button type="button" class="ns-user-pill" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="ns-avatar">{{ (current_user.full_name or current_user.username)[0]|upper }}</span>
+              <span class="ns-user-meta text-start lh-sm">
+                <span class="d-block fw-semibold" style="font-size:12px;color:#172033">{{ current_user.full_name or current_user.username }}</span>
+                <span class="d-block text-uppercase" style="font-size:10px;color:#64748B">{{ current_user.role }}</span>
+              </span>
+              <i data-lucide="chevron-down" style="width:14px;height:14px;color:#64748B"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+              <li><span class="dropdown-item-text small text-muted">Signed in as <strong>{{ current_user.username }}</strong></span></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item small" href="{{ url_for('dashboard.settings_page') }}"><i data-lucide="settings" style="width:14px;height:14px" class="me-2"></i>System Settings</a></li>
+              <li><a class="dropdown-item small text-danger" href="{{ url_for('auth.logout_page') }}"><i data-lucide="log-out" style="width:14px;height:14px" class="me-2"></i>Logout</a></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <!-- Persistent SIMULATED DATA Banner (Hidden unless Demo Mode explicitly enabled) -->
+      <div class="ns-demo-banner d-none" id="globalDemoBanner">
+        <div class="d-flex align-items-center gap-2">
+          <i data-lucide="flask-conical" style="width:16px;height:16px"></i>
+          <span>SIMULATED DATA — Software Demonstration Mode is active. Displayed signals are NOT real STM32 hardware readings.</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-warning py-0 px-2 fw-semibold" id="globalStopDemoBtn">Stop Demo Mode</button>
+      </div>
+
+      <!-- Page Content -->
+      <main class="ns-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="ns-footer">
+        <span><strong>NEUROSCAN</strong> v{{ app_version }} &middot; STM32 NUCLEO-F446RE ABR/OAE Research Prototype (Offline Local Mode)</span>
+        <span>Experimental academic prototype &mdash; not a clinically validated diagnostic device.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="ns-toast-stack" id="nsToastStack" aria-live="polite"></div>
+
+  <!-- Reusable Confirmation Modal -->
+  <div class="modal fade" id="nsConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold mb-0" id="nsConfirmTitle">Confirm Action</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small text-muted" id="nsConfirmBody">Are you sure?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ns-outline btn-ns-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm fw-semibold" id="nsConfirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Vendor Scripts -->
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/lucide/lucide.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs/hammer.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chartjs/chartjs-plugin-zoom.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
+

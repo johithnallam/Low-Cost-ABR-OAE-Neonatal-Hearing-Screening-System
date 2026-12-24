@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Screening Results{% endblock %}
+{% block breadcrumb %}Screening Results{% endblock %}
+
+{% block content %}
+<div class="ns-page-header">
+  <div>
+    <h1 class="ns-page-title">Screening Results</h1>
+    <p class="ns-page-subtitle">Ear-wise ABR and OAE research outcomes with reviewer-entered interpretation status (no arbitrary clinical thresholds).</p>
+  </div>
+</div>
+
+<div class="ns-proto-note mb-3">
+  <strong>Clinical Validation Disclaimer:</strong> Interpretation labels (PASS, REFER, INCONCLUSIVE, PENDING REVIEW) reflect <em>research observations or reviewer-entered findings only</em>. Automated clinical pass/fail thresholding is intentionally disabled on this prototype.
+</div>
+
+<div class="ns-card">
+  <div class="table-responsive">
+    <table class="ns-table">
+      <thead>
+        <tr>
+          <th>Patient</th><th>Age (d)</th><th>Left Ear ABR</th><th>Right Ear ABR</th><th>Left Ear OAE</th><th>Right Ear OAE</th>
+        </tr>
+      </thead>
+      <tbody id="resultsMatrixBody"><tr><td colspan="6" class="text-center text-muted py-4">Loading results&hellip;</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Review Interpretation Modal -->
+<div class="modal fade" id="reviewResultModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="reviewResultForm">
+      <div class="modal-header"><h6 class="modal-title fw-bold mb-0">Record Reviewer Interpretation</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="revSessionId">
+        <div class="mb-3 small text-muted font-mono" id="revSessionLabel"></div>
+        <div class="mb-3">
+          <label class="ns-form-label">Interpretation Status</label>
+          <select class="form-select" id="revStatus">
+            <option value="PENDING_REVIEW">PENDING_REVIEW</option>
+            <option value="UNCLASSIFIED">UNCLASSIFIED</option>
+            <option value="INCONCLUSIVE">INCONCLUSIVE</option>
+            <option value="PASS">PASS (Reviewer-Entered)</option>
+            <option value="REFER">REFER (Reviewer-Entered)</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="ns-form-label">Technical / Research Notes</label>
+          <textarea class="form-control" id="revNotes" rows="3" placeholder="Document technical reasons for inconclusive measurements or observations..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ns-outline" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn-ns-primary">Save Interpretation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const canReview = ['admin', 'reviewer'].includes(document.body.dataset.userRole);
+  function cell(obj) {
+    if (!obj) return '<span class="ns-badge ns-badge-not_performed">NOT PERFORMED</span>';
+    const sim = obj.is_simulated ? '<span class="ns-badge ns-badge-simulated ms-1">SIM</span>' : '';
+    const btn = canReview ? `<button class="btn btn-link btn-sm p-0 ms-1 small" onclick="openRev(${obj.session_id}, '${NS.esc(obj.session_code)}', '${NS.esc(obj.interpretation_status)}', '${NS.esc((obj.reviewer_notes||'').replace(/'/g,''))}')">Review</button>` : '';
+    return `<div>${NS.statusBadge(obj.interpretation_status)}${sim}${btn}</div><div class="small text-muted font-mono mt-1">${NS.esc(obj.session_code)} &middot; Q: ${NS.esc(obj.signal_quality)}</div>`;
+  }
+  window.openRev = (id, code, status, notes) => {
+    document.getElementById('revSessionId').value = id;
+    document.getElementById('revSessionLabel').textContent = code;
+    document.getElementById('revStatus').value = status;
+    document.getElementById('revNotes').value = notes;
+    new bootstrap.Modal(document.getElementById('reviewResultModal')).show();
+  };
+  async function loadMatrix() {
+    const r = await NS.api('/api/v1/results');
+    const tb = document.getElementById('resultsMatrixBody');
+    tb.innerHTML = r.data.length ? r.data.map(row => `
+      <tr>
+        <td><a href="/patients/${row.patient_id}" class="font-mono fw-semibold text-decoration-none">${NS.esc(row.patient_code)}</a><div class="small text-muted">${NS.esc(row.patient_name)}</div></td>
+        <td class="font-mono">${row.age_days}</td>
+        <td>${cell(row.left_abr)}</td>
+        <td>${cell(row.right_abr)}</td>
+        <td>${cell(row.left_oae)}</td>
+        <td>${cell(row.right_oae)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">No screening results recorded yet.</td></tr>';
+  }
+  document.getElementById('reviewResultForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('revSessionId').value;
+    try {
+      await NS.api(`/api/v1/sessions/${id}/review`, {
+        method: 'POST',
+        body: { interpretation_status: document.getElementById('revStatus').value, reviewer_notes: document.getElementById('revNotes').value },
+      });
+      bootstrap.Modal.getInstance(document.getElementById('reviewResultModal')).hide();
+      NS.toast('Reviewer interpretation saved.', 'success');
+      loadMatrix();
+    } catch (err) { NS.toast(err.message, 'error'); }
+  });
+  loadMatrix();
+});
+</script>
+{% endblock %}
+
