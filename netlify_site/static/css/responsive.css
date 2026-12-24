@@ -1,0 +1,68 @@
+/* NEUROSCAN Responsive Layout Rules */
+
+.ns-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 20, 36, 0.45);
+  z-index: 1025;
+}
+
+@media (max-width: 1199.98px) {
+  .ns-search-wrap {
+    width: 180px;
+  }
+  .ns-clock {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .ns-sidebar {
+    transform: translateX(-100%);
+    width: var(--ns-sidebar-w) !important;
+  }
+  body.mobile-sidebar-open .ns-sidebar {
+    transform: translateX(0);
+  }
+  body.mobile-sidebar-open .ns-backdrop {
+    display: block;
+  }
+  .ns-main {
+    margin-left: 0 !important;
+  }
+  .ns-topbar {
+    padding: 0 14px;
+  }
+  .ns-content {
+    padding: 16px 14px 26px;
+  }
+  .ns-search-wrap {
+    display: none;
+  }
+  .ns-login-page {
+    grid-template-columns: 1fr;
+  }
+  .ns-login-hero {
+    display: none;
+  }
+  .ns-login-panel {
+    padding: 28px 20px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ns-page-title {
+    font-size: 19px;
+  }
+  .ns-kpi-value {
+    font-size: 24px;
+  }
+  .ns-user-meta {
+    display: none;
+  }
+  .ns-mode-tabs {
+    flex-wrap: wrap;
+  }
+}
+

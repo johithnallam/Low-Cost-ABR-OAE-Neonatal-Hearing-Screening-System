@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEUROSCAN — ABR/OAE Neonatal Hearing Screening Research Platform</title>
+  <link rel="icon" type="image/svg+xml" href="static/images/neuroscan-logo.svg">
+  <link rel="stylesheet" href="static/vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="static/css/components.css">
+  <link rel="stylesheet" href="static/css/responsive.css">
+</head>
+<body>
+  <div class="ns-backdrop" id="nsBackdrop"></div>
+  <div class="ns-shell">
+    <aside class="ns-sidebar" id="nsSidebar">
+      <div class="ns-sidebar-brand">
+        <img src="static/images/neuroscan-logo.svg" alt="NEUROSCAN">
+        <div class="ns-brand-text">
+          <span class="ns-brand-name">NEUROSCAN</span>
+          <span class="ns-brand-sub">ABR / OAE Platform</span>
+        </div>
+      </div>
+      <nav class="ns-nav">
+        <div class="ns-nav-section">Portfolio Preview</div>
+        <a href="#overview" class="ns-nav-link active" data-tab="overview"><i data-lucide="layout-dashboard"></i><span class="ns-nav-label">Overview Dashboard</span></a>
+        <a href="#abr" class="ns-nav-link" data-tab="abr"><i data-lucide="activity"></i><span class="ns-nav-label">ABR Scope (Demo)</span></a>
+        <a href="#oae" class="ns-nav-link" data-tab="oae"><i data-lucide="audio-waveform"></i><span class="ns-nav-label">OAE &amp; FFT (Demo)</span></a>
+        <a href="#hardware" class="ns-nav-link" data-tab="hardware"><i data-lucide="cpu"></i><span class="ns-nav-label">STM32 &amp; Protocol</span></a>
+        <div class="ns-nav-section">Source &amp; Docs</div>
+        <a href="https://github.com/johithnallam/Low-Cost-ABR-OAE-Neonatal-Hearing-Screening-System" target="_blank" rel="noopener" class="ns-nav-link">
+          <i data-lucide="github"></i><span class="ns-nav-label">GitHub Repository</span>
+        </a>
+      </nav>
+      <div class="ns-sidebar-footer">
+        <div class="small text-muted px-2" style="font-size:11px">STM32 NUCLEO-F446RE<br>Academic Prototype</div>
+      </div>
+    </aside>
+
+    <div class="ns-main">
+      <header class="ns-topbar">
+        <div class="ns-topbar-left">
+          <button type="button" class="ns-icon-btn" id="sidebarToggleBtn" aria-label="Toggle sidebar">
+            <i data-lucide="panel-left" style="width:17px;height:17px"></i>
+          </button>
+          <div class="ns-breadcrumb">
+            <span>NEUROSCAN</span>
+            <i data-lucide="chevron-right" style="width:13px;height:13px"></i>
+            <strong id="crumbTitle">Overview Dashboard</strong>
+          </div>
+        </div>
+        <div class="ns-topbar-right">
+          <span class="ns-badge ns-badge-simulated"><span class="ns-dot pulse"></span>STATIC NETLIFY PREVIEW</span>
+          <span class="ns-clock" id="globalClock">--:--:--</span>
+        </div>
+      </header>
+
+      <div class="ns-demo-banner">
+        <div class="d-flex align-items-center gap-2">
+          <i data-lucide="flask-conical" style="width:16px;height:16px"></i>
+          <span><strong>PORTFOLIO WEB PREVIEW (SIMULATED DATA):</strong> Static frontend hosted on Netlify. Full Flask REST/SSE backend, SQLite database, ReportLab PDFs, and STM32 USB serial acquisition run locally via <code>python run.py</code>.</span>
+        </div>
+      </div>
+
+      <main class="ns-content">
+        <!-- OVERVIEW TAB -->
+        <section id="tab-overview" class="ns-tab-pane">
+          <div class="ns-page-header">
+            <div>
+              <h1 class="ns-page-title">Low-Cost ABR/OAE Neonatal Hearing Screening System</h1>
+              <p class="ns-page-subtitle">STM32 NUCLEO-F446RE biomedical acquisition architecture, offline Flask monitoring platform, and DSP analysis workstation.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" class="btn-ns-primary" onclick="switchTab('abr')"><i data-lucide="activity" style="width:15px;height:15px"></i>Inspect ABR Scope</button>
+              <button type="button" class="btn-ns-cyan" onclick="switchTab('oae')"><i data-lucide="audio-waveform" style="width:15px;height:15px"></i>Inspect OAE &amp; FFT</button>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">Modules</span><span class="ns-kpi-icon navy"><i data-lucide="layout-grid" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">15</div><div class="ns-kpi-foot">Sidebar views</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">Pytest</span><span class="ns-kpi-icon green"><i data-lucide="check-circle-2" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">32/32</div><div class="ns-kpi-foot">All tests passing</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">MCU Target</span><span class="ns-kpi-icon blue"><i data-lucide="cpu" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">F446RE</div><div class="ns-kpi-foot">STM32CubeIDE HAL</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">Protocol</span><span class="ns-kpi-icon cyan"><i data-lucide="cable" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">v1.0</div><div class="ns-kpi-foot">JSON + CRC-16</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">Calibration</span><span class="ns-kpi-icon amber"><i data-lucide="ruler" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">Gated</div><div class="ns-kpi-foot">Instrument-verified</div></div></div>
+            <div class="col-6 col-md-4 col-xl-2"><div class="ns-kpi-card"><div class="ns-kpi-top"><span class="ns-kpi-label">Offline</span><span class="ns-kpi-icon navy"><i data-lucide="wifi-off" style="width:17px;height:17px"></i></span></div><div class="ns-kpi-value">100%</div><div class="ns-kpi-foot">Zero runtime CDNs</div></div></div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="ns-card h-100">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="layers"></i>System Pipeline Architecture</h3></div>
+                <div class="ns-card-body">
+<pre class="bg-light border rounded-3 p-3 font-mono small mb-0">Electrode / Acoustic Probe (External AFE &amp; ADC Required)
+   │
+   ▼
+STM32 NUCLEO-F446RE (firmware/)
+   ├── TIM2-triggered DMA double-buffer acquisition
+   ├── Separate ABR/ &amp; OAE/ pipelines + Cortex-M4 DSP
+   └── Lock-free TX ring buffer (JSON Lines v1.0 / CRC-16 binary)
+   │
+   ▼  USB Virtual COM Port (USART2, 115200 8N1)
+Local Flask Backend (app/)
+   ├── SerialManager (schema, CRC-16, sequence &amp; session binding)
+   ├── NumPy DSP (bandpass, MAD noise, Hann FFT, contamination)
+   ├── CalibrationRecord (strict unit gating &amp; auto-expiration)
+   ├── SQLite ORM + Immutable SHA-256 CSV Waveform Store
+   └── ReportLab Vector PDF Engine + SSE Real-Time Streams</pre>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="ns-card h-100">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="shield-check"></i>Engineering &amp; Safety Guarantees</h3></div>
+                <div class="ns-card-body small">
+                  <ul class="mb-0 ps-3 d-flex flex-column gap-2">
+                    <li><strong>Zero Fabricated Telemetry:</strong> Displays <code>WAITING FOR HARDWARE DATA</code> when STM32 is disconnected.</li>
+                    <li><strong>Explicit Demo Tagging:</strong> Simulated signals are strictly opt-in and tagged <code>SIMULATED DATA</code>.</li>
+                    <li><strong>Calibration Integrity:</strong> OAE FFT outputs <code>dB (rel.)</code> until a valid non-expired acoustic calibration is recorded.</li>
+                    <li><strong>Raw Immutability:</strong> Original recordings are stored as SHA-256 verified CSVs and never overwritten.</li>
+                    <li><strong>No Unvalidated Clinical Claims:</strong> Automated Wave I/III/V detection and clinical <code>PASS/REFER</code> rules remain disabled.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABR DEMO TAB -->
+        <section id="tab-abr" class="ns-tab-pane d-none">
+          <div class="ns-page-header">
+            <div>
+              <h1 class="ns-page-title">ABR Monitoring Scope <span class="ns-badge ns-badge-simulated ms-2">SIMULATED DEMO</span></h1>
+              <p class="ns-page-subtitle">Interactive Chart.js ring-buffered waveform with Raw, Filtered, Averaged, and Baseline-Corrected modes.</p>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn-ns-outline btn-ns-sm" id="demoAbrResetBtn"><i data-lucide="rotate-ccw" style="width:14px;height:14px"></i>Reset Zoom</button>
+            </div>
+          </div>
+          <div class="ns-card">
+            <div class="ns-card-header flex-wrap gap-2">
+              <div class="ns-mode-tabs" id="demoAbrModes">
+                <button type="button" class="ns-mode-tab active" data-mode="RAW">Raw</button>
+                <button type="button" class="ns-mode-tab" data-mode="FILTERED">Filtered</button>
+                <button type="button" class="ns-mode-tab" data-mode="AVERAGED">Averaged</button>
+                <button type="button" class="ns-mode-tab" data-mode="BASELINE_CORRECTED">Baseline-Corrected</button>
+              </div>
+              <span class="badge bg-light text-secondary border font-mono" id="demoAbrLabel">RAW · µV (SIMULATED)</span>
+            </div>
+            <div class="ns-card-body">
+              <div class="ns-scope-box">
+                <div class="ns-scope-tag"><span class="ns-badge ns-badge-simulated">SIMULATED DATA</span></div>
+                <div class="ns-chart-container tall"><canvas id="demoAbrChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- OAE DEMO TAB -->
+        <section id="tab-oae" class="ns-tab-pane d-none">
+          <div class="ns-page-header">
+            <div>
+              <h1 class="ns-page-title">OAE &amp; FFT Spectrum <span class="ns-badge ns-badge-simulated ms-2">SIMULATED DEMO</span></h1>
+              <p class="ns-page-subtitle">Time-domain microphone signal and relative frequency spectrum (dB rel. — calibration required for dB SPL).</p>
+            </div>
+            <span class="ns-badge ns-badge-warning">NOT CALIBRATED · dB (rel.)</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="ns-card">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="audio-waveform"></i>Microphone Waveform (Simulated)</h3></div>
+                <div class="ns-card-body"><div class="ns-scope-box"><div class="ns-chart-container"><canvas id="demoOaeWave"></canvas></div></div></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="ns-card">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="bar-chart-3"></i>Frequency Spectrum &amp; Noise Floor</h3></div>
+                <div class="ns-card-body"><div class="ns-scope-box light"><div class="ns-chart-container"><canvas id="demoOaeFft"></canvas></div></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HARDWARE & PROTOCOL TAB -->
+        <section id="tab-hardware" class="ns-tab-pane d-none">
+          <div class="ns-page-header">
+            <div>
+              <h1 class="ns-page-title">STM32 NUCLEO-F446RE &amp; Local Setup</h1>
+              <p class="ns-page-subtitle">JSON Lines v1.0 sample-block protocol, CRC-16 binary framing, and local Flask execution guide.</p>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="ns-card h-100">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="file-json"></i>JSON Lines v1.0 Sample Block</h3></div>
+                <div class="ns-card-body">
+<pre class="bg-dark text-info p-3 rounded-3 font-mono small mb-0">{
+  "protocol_version": "1.0",
+  "device": "STM32_NUCLEO_F446RE",
+  "message_id": 1001,
+  "test_type": "ABR",
+  "session_id": "NS-ABR-261223-A1B2",
+  "patient_id": "NS-2612-0001",
+  "ear": "LEFT",
+  "sample_rate_hz": 1000,
+  "sample_count": 4,
+  "amplitude_unit": "uV",
+  "acquisition_status": "ACQUIRING",
+  "samples": [0.2, 0.4, 0.3, -0.1],
+  "signal_quality": "VALID"
+}</pre>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="ns-card h-100">
+                <div class="ns-card-header"><h3 class="ns-card-title"><i data-lucide="terminal"></i>Run Full Backend Locally</h3></div>
+                <div class="ns-card-body">
+<pre class="bg-light border p-3 rounded-3 font-mono small">git clone https://github.com/johithnallam/Low-Cost-ABR-OAE-Neonatal-Hearing-Screening-System.git
+cd Low-Cost-ABR-OAE-Neonatal-Hearing-Screening-System
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py</pre>
+                  <p class="small text-muted mb-0">Includes full SQLite database, RBAC login, Patient CRUD, STM32 PySerial USB bridge, SSE live streaming, and ReportLab PDF generation.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="ns-footer">
+        <span><strong>NEUROSCAN</strong> &middot; STM32 NUCLEO-F446RE ABR/OAE Research Prototype</span>
+        <span>Experimental academic prototype &mdash; not a clinically validated diagnostic device.</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="static/vendor/lucide/lucide.min.js"></script>
+  <script src="static/vendor/chartjs/chart.umd.min.js"></script>
+  <script src="static/vendor/chartjs/hammer.min.js"></script>
+  <script src="static/vendor/chartjs/chartjs-plugin-zoom.min.js"></script>
+  <script>
+    lucide.createIcons();
+    if (window.Chart && window.ChartZoom) Chart.register(window.ChartZoom);
+
+    document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
+      if (window.innerWidth < 992) document.body.classList.toggle('mobile-sidebar-open');
+      else document.body.classList.toggle('sidebar-collapsed');
+    });
+    document.getElementById('nsBackdrop').addEventListener('click', () => document.body.classList.remove('mobile-sidebar-open'));
+
+    const clock = document.getElementById('globalClock');
+    setInterval(() => {
+      const d = new Date();
+      clock.textContent = d.toLocaleDateString('en-CA') + ' ' + d.toLocaleTimeString('en-GB');
+    }, 1000);
+
+    const titles = {
+      overview: 'Overview Dashboard',
+      abr: 'ABR Scope (Simulated Demo)',
+      oae: 'OAE & FFT (Simulated Demo)',
+      hardware: 'STM32 & Protocol',
+    };
+    window.switchTab = function(tab) {
+      document.querySelectorAll('.ns-tab-pane').forEach(el => el.classList.add('d-none'));
+      document.getElementById('tab-' + tab).classList.remove('d-none');
+      document.querySelectorAll('.ns-nav-link[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+      document.getElementById('crumbTitle').textContent = titles[tab] || 'Dashboard';
+      document.body.classList.remove('mobile-sidebar-open');
+    };
+    document.querySelectorAll('.ns-nav-link[data-tab]').forEach(a => {
+      a.addEventListener('click', (e) => { e.preventDefault(); switchTab(a.dataset.tab); });
+    });
+
+    // Generate synthetic ABR demo waveform
+    const abrPts = [];
+    for (let i = 0; i <= 200; i++) {
+      const ms = i * 0.1;
+      const y = 0.35 * Math.exp(-((ms - 1.6) ** 2) / 0.18)
+              + 0.45 * Math.exp(-((ms - 3.8) ** 2) / 0.25)
+              + 0.85 * Math.exp(-((ms - 5.8) ** 2) / 0.35)
+              - 0.25 * Math.exp(-((ms - 7.1) ** 2) / 0.40)
+              + 0.08 * Math.sin(ms * 3.1) + 0.15;
+      abrPts.push({ x: Number(ms.toFixed(2)), y: Number(y.toFixed(4)) });
+    }
+    const abrChart = new Chart(document.getElementById('demoAbrChart'), {
+      type: 'line',
+      data: { datasets: [{ label: 'ABR RAW (uV - SIMULATED)', data: abrPts, borderColor: '#FBBF24', borderWidth: 2, pointRadius: 0, parsing: false }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { zoom: { pan: { enabled: true, mode: 'xy' }, zoom: { wheel: { enabled: true }, mode: 'xy' } } },
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'Time (ms)', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.14)' } },
+          y: { title: { display: true, text: 'Amplitude (uV)', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.14)' } },
+        },
+      },
+    });
+    document.getElementById('demoAbrResetBtn').addEventListener('click', () => abrChart.resetZoom());
+    document.querySelectorAll('#demoAbrModes .ns-mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#demoAbrModes .ns-mode-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const m = btn.dataset.mode;
+        const mean = abrPts.reduce((s, p) => s + p.y, 0) / abrPts.length;
+        const data = abrPts.map((p, idx) => {
+          if (m === 'RAW') return p;
+          if (m === 'BASELINE_CORRECTED') return { x: p.x, y: Number((p.y - mean).toFixed(4)) };
+          let sum = 0, cnt = 0;
+          for (let k = Math.max(0, idx - 2); k <= Math.min(abrPts.length - 1, idx + 2); k++) { sum += abrPts[k].y - mean; cnt++; }
+          return { x: p.x, y: Number((sum / cnt).toFixed(4)) };
+        });
+        abrChart.data.datasets[0].data = data;
+        abrChart.data.datasets[0].label = `ABR ${m} (uV - SIMULATED)`;
+        document.getElementById('demoAbrLabel').textContent = `${m} · µV (SIMULATED)`;
+        abrChart.update('none');
+      });
+    });
+
+    // OAE Demo Charts
+    const oaeWave = [];
+    for (let i = 0; i < 160; i++) {
+      const ms = i * 0.125;
+      const t = ms / 1000;
+      const y = 0.6 * Math.sin(2 * Math.PI * 1000 * t) + 0.9 * Math.sin(2 * Math.PI * 2000 * t) + 0.45 * Math.sin(2 * Math.PI * 3000 * t);
+      oaeWave.push({ x: ms, y: Number(y.toFixed(4)) });
+    }
+    new Chart(document.getElementById('demoOaeWave'), {
+      type: 'line',
+      data: { datasets: [{ label: 'Mic Signal (mV - SIMULATED)', data: oaeWave, borderColor: '#22D3EE', borderWidth: 1.8, pointRadius: 0, parsing: false }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'Time (ms)', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.14)' } },
+          y: { title: { display: true, text: 'Amplitude (mV)', color: '#94A3B8' }, ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.14)' } },
+        },
+      },
+    });
+    const fftPts = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000].map(f => ({
+      x: f,
+      y: f === 2000 ? 0 : (f === 1000 ? -4.2 : (f === 3000 ? -7.1 : -34.5)),
+    }));
+    const nfPts = fftPts.map(p => ({ x: p.x, y: -35 }));
+    new Chart(document.getElementById('demoOaeFft'), {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'Spectrum (dB rel.)', data: fftPts, borderColor: '#2563EB', borderWidth: 2, parsing: false },
+          { label: 'Noise Floor', data: nfPts, borderColor: '#94A3B8', borderDash: [4, 4], borderWidth: 1.3, pointRadius: 0, parsing: false },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { type: 'linear', title: { display: true, text: 'Frequency (Hz)' } },
+          y: { title: { display: true, text: 'Magnitude (dB rel.)' } },
+        },
+      },
+    });
+  </script>
+</body>
+</html>

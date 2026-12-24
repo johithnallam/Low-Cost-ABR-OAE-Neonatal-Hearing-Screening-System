@@ -1,0 +1,12 @@
+# Netlify Configuration for NEUROSCAN Static Portfolio Preview
+# Note: The full Python/Flask + SQLite + PySerial USB backend runs locally via `python run.py`.
+
+[build]
+  publish = "netlify_site"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
