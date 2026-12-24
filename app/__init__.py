@@ -10,6 +10,7 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.models import ROLE_ADMIN, ROLE_RESEARCHER, ROLE_REVIEWER, User
@@ -28,6 +29,7 @@ def create_app(config_name: str | None = None) -> Flask:
         instance_path=str(cfg_cls.INSTANCE_DIR),
     )
     app.config.from_object(cfg_cls)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     # Ensure required local directories exist
     for key in ("INSTANCE_DIR", "STORAGE_DIR", "WAVEFORM_DIR", "PROCESSED_DIR", "REPORT_DIR", "BACKUP_DIR"):
